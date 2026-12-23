@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>설비 고장 예측 리포트 | ALTORA Precision</title>
+<meta name="description" content="알토라정밀 생산기술팀: CNC 밀링 설비 운전 데이터로 고장을 예측하고 예지보전 정비 기준을 수립한 기술 리포트">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c1f3f'/%3E%3Cpath d='M9 23 16 8l7 15' fill='none' stroke='%23fff' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M12 18h8' stroke='%238fb4ff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- ── 상단 헤더 ── -->
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="#top" aria-label="ALTORA Precision 홈">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0c1f3f"/><path d="M9 23 16 8l7 15" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M12 18h8" stroke="#8fb4ff" stroke-width="3"/></svg>
+      <span class="brand-name">ALTORA<small>알토라정밀 · 생산기술팀</small></span>
+    </a>
+    <ul class="gnb">
+      <li><a href="#s1">개요</a></li>
+      <li><a href="#s2">데이터</a></li>
+      <li><a href="#s3">탐색 분석</a></li>
+      <li><a href="#s4">모델링</a></li>
+      <li><a href="#s5">결과</a></li>
+      <li><a href="#s6">정비 기준</a></li>
+    </ul>
+    <span class="header-tag">Tech Report</span>
+  </div>
+</header>
+
+<!-- ── 히어로 ── -->
+<div class="hero" id="top">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="crumb"><span>Tech Report</span><span>›</span><span>설비보전</span><span>›</span><b>예지보전 전환</b></div>
+        <h1>CNC 밀링 설비 고장 예측과<br>예지보전 전환 분석</h1>
+        <p class="hero-lead">
+          설비 운전 데이터 10,000건으로 고장을 예측하는 분류 모델을 구축했다.
+          공정 지식을 담은 <strong>파생 변수 3개</strong>를 더하자 Random Forest의 F1이
+          <strong>0.637에서 0.871</strong>로 올랐고, 고장 10건 중 8~9건을 미리 잡아낼 수 있었다.
+          이를 근거로 시간 기준 예방보전을 대체할 <strong>정비 기준 4가지</strong>를 제안한다.
+        </p>
+      </div>
+      <aside class="doc-card" aria-label="문서 정보">
+        <h2>DOCUMENT</h2>
+        <dl>
+          <dt>문서 번호</dt><dd class="mono">ALT-PE-TR-2026-014</dd>
+          <dt>작성 부서</dt><dd>생산기술팀 설비보전파트</dd>
+          <dt>작성자</dt><dd>경명수</dd>
+          <dt>작성일</dt><dd>2026. 12. 21.</dd>
+          <dt>분석 도구</dt><dd>Orange3 3.41</dd>
+          <dt>데이터</dt><dd>AI4I 2020 (UCI)</dd>
+        </dl>
+      </aside>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><b>10,000</b><span>분석한 가동 기록</span></div>
+      <div class="kpi"><b>3.39%</b><span>고장 비율 (339건)</span></div>
+      <div class="kpi"><b class="hl">0.871</b><span>Random Forest F1 (1차 0.637)</span></div>
+      <div class="kpi"><b>95.8%</b><span>경보 중 실제 고장 (283건 중 271건)</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 요약 ── -->
+<div class="summary">
+  <div class="container">
+    <div class="eyebrow">Executive Summary</div>
+    <h2>한눈에 보는 분석 결과</h2>
+    <div class="sum-cards">
+      <div class="sum-card">
+        <div class="k">PROBLEM</div>
+        <h3>주기 정비의 한계</h3>
+        <p>정해진 주기마다 정비하는 시간 기준 예방보전으로는 멀쩡한 설비에도 정비 비용이 들고, 주기 사이의 <strong>갑작스러운 고장으로 라인이 멈춘다.</strong></p>
+      </div>
+      <div class="sum-card">
+        <div class="k">APPROACH</div>
+        <h3>파생 변수 + 분류 모델 4종</h3>
+        <p>가동 기록 10,000건에 <strong>전력·온도 차·과부하 지표</strong>를 더해 Tree, Random Forest, Logistic Regression, kNN을 층화 10겹 교차검증으로 비교했다.</p>
+      </div>
+      <div class="sum-card">
+        <div class="k">RESULT</div>
+        <h3>F1 0.637 → 0.871</h3>
+        <p>Random Forest는 경보 283건 중 <strong>271건(95.8%)이 실제 고장</strong>이었다. Tree 규칙에서 현장 정비 기준 4가지를 도출했다.</p>
+      </div>
+    </div>
+    <div class="recommend">
+      <span class="badge">권고</span>
+      <p>운영 모델은 오경보가 적은 <strong>Random Forest</strong>, 현장 정비 기준은 규칙을 그대로 읽을 수 있는 <strong>Tree</strong>에서 도출해 적용한다.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── 본문 ── -->
+<div class="container body-grid">
+
+  <nav class="toc" aria-label="목차">
+    <div class="toc-label">CONTENTS</div>
+    <ol>
+      <li><a href="#s1"><span>01</span>프로젝트 개요</a></li>
+      <li><a href="#s2"><span>02</span>데이터와 전처리</a></li>
+      <li><a href="#s3"><span>03</span>탐색적 분석</a></li>
+      <li><a href="#s4"><span>04</span>모델링</a></li>
+      <li><a href="#s5"><span>05</span>결과 해석</a></li>
+      <li><a href="#s6"><span>06</span>결론과 정비 기준</a></li>
+      <li><a href="#refs"><span>—</span>참고 자료</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <!-- 01 -->
+    <section class="sec" id="s1">
+      <div class="sec-head"><span class="sec-no">01</span><span class="sec-en">PROJECT OVERVIEW</span></div>
+      <h2 class="sec-title">프로젝트 개요</h2>
+      <p class="lead">CNC 밀링 설비의 운전 데이터로 고장을 미리 예측하는 분류 모델을 만들고, 그 결과로 현장에서 쓸 정비 기준을 제안한다.</p>
+      <dl class="facts">
+        <div><dt>담당</dt><dd>생산기술팀 설비보전파트 (정밀가공 CNC 밀링 라인)</dd></div>
+        <div><dt>현행 문제</dt><dd>지금은 일정 주기마다 정비하는 시간 기준 예방보전을 쓰고 있다. 그래서 멀쩡한 설비에도 정비 비용이 들고, 정비 주기 사이에 갑자기 고장이 나 라인이 멈춘다.</dd></div>
+        <div><dt>목표</dt><dd>
+          <ol>
+            <li>운전 데이터로 고장 여부를 예측하는 분류 모델 구축</li>
+            <li>고장에 영향을 주는 변수를 파악해 현장 정비 기준 도출</li>
+            <li>시간 기준 보전을 예지보전(Predictive Maintenance)으로 바꾸는 근거 마련</li>
+            <li>클래스 불균형을 고려해 정확도가 아닌 Recall·F1로 평가</li>
+          </ol>
+        </dd></div>
+        <div><dt>분석 도구</dt><dd>Orange3 (File, Select Columns, Distributions, Scatter Plot, Formula, Tree, Random Forest, Logistic Regression, kNN, Test and Score, Confusion Matrix, Rank, Tree Viewer 위젯)</dd></div>
+      </dl>
+    </section>
+
+    <!-- 02 -->
+    <section class="sec" id="s2">
+      <div class="sec-head"><span class="sec-no">02</span><span class="sec-en">DATA &amp; PREPROCESSING</span></div>
+      <h2 class="sec-title">데이터와 전처리</h2>
+      <p class="lead">UCI의 AI4I 2020 Predictive Maintenance Dataset: 10,000행, 14열, 결측치 0개.</p>
+      <p>실제 밀링 설비를 본떠 만든 공개 합성 데이터로 1차 검증을 진행했다. 한 행이 설비 1회 가동 기록이다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>변수</th><th>역할</th><th>단위</th><th class="num">평균</th><th class="num">범위</th></tr></thead>
+          <tbody>
+            <tr><td>Type (제품 품질 등급 L/M/H)</td><td>입력</td><td>-</td><td class="num">L 60% · M 30% · H 10%</td><td class="num">-</td></tr>
+            <tr><td>Air temperature (공기 온도)</td><td>입력</td><td>K</td><td class="num">300.0</td><td class="num">295.3 ~ 304.5</td></tr>
+            <tr><td>Process temperature (공정 온도)</td><td>입력</td><td>K</td><td class="num">310.0</td><td class="num">305.7 ~ 313.8</td></tr>
+            <tr><td>Rotational speed (회전 속도)</td><td>입력</td><td>rpm</td><td class="num">1,538.8</td><td class="num">1,168 ~ 2,886</td></tr>
+            <tr><td>Torque (토크)</td><td>입력</td><td>Nm</td><td class="num">40.0</td><td class="num">3.8 ~ 76.6</td></tr>
+            <tr><td>Tool wear (공구 마모 시간)</td><td>입력</td><td>min</td><td class="num">108.0</td><td class="num">0 ~ 253</td></tr>
+            <tr><td><strong>Machine failure (고장 여부)</strong></td><td><strong>목표</strong></td><td>0/1</td><td class="num">고장 339건 (3.39%)</td><td class="num">-</td></tr>
+            <tr><td>UDI, Product ID</td><td>제외 (식별자)</td><td>-</td><td class="num">-</td><td class="num">-</td></tr>
+            <tr><td>TWF, HDF, PWF, OSF, RNF</td><td>제외 (고장 원인 표시)</td><td>0/1</td><td class="num">-</td><td class="num">-</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>전처리 (File, Select Columns 위젯)</h3>
+      <ul>
+        <li>UDI, Product ID는 행마다 다른 식별 번호라 예측에 의미가 없으므로 skip 처리했다.</li>
+        <li>TWF~RNF 5개 열은 고장이 난 뒤에 붙는 고장 원인 표시다. 입력에 남겨 두면 모델이 정답을 보고 맞히는 <strong>데이터 누수(data leakage)</strong>가 생기므로 모두 제외했다.</li>
+        <li>Machine failure를 <strong>target</strong>으로 지정하고, Type은 범주형, 나머지 5개는 수치형으로 두었다.</li>
+        <li>결측치가 없어 대체(Impute) 처리는 필요 없었다.</li>
+      </ul>
+    </section>
+
+    <!-- 03 -->
+    <section class="sec" id="s3">
+      <div class="sec-head"><span class="sec-no">03</span><span class="sec-en">EXPLORATORY ANALYSIS</span></div>
+      <h2 class="sec-title">탐색적 분석</h2>
+      <p class="lead">고장은 339건(3.39%)으로, 정상과 고장의 비율이 약 28:1인 심한 클래스 불균형 데이터다.</p>
+      <p><strong>고장 유형 (Distributions 위젯):</strong> 열 방출(HDF) 115건, 과부하(OSF) 98건, 전력(PWF) 95건, 공구 마모(TWF) 46건, 무작위(RNF) 19건이다. 한 건에 여러 원인이 겹치기도 한다.</p>
+      <p><strong>제품 등급별 고장률:</strong> L 3.9%(6,000건 중 235건), M 2.8%(2,997건 중 83건), H 2.1%(1,003건 중 21건)로, 품질 등급이 낮을수록 고장이 잦다.</p>
+
+      <h3>고장 여부별 평균 비교 (Box Plot 위젯)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>변수</th><th class="num">정상 평균</th><th class="num">고장 평균</th><th class="num">차이</th></tr></thead>
+          <tbody>
+            <tr><td>토크 (Nm)</td><td class="num">39.6</td><td class="num">50.2</td><td class="num best">+10.6</td></tr>
+            <tr><td>공구 마모 (min)</td><td class="num">106.7</td><td class="num">143.8</td><td class="num best">+37.1</td></tr>
+            <tr><td>회전 속도 (rpm)</td><td class="num">1,540</td><td class="num">1,496</td><td class="num">-44</td></tr>
+            <tr><td>공기 온도 (K)</td><td class="num">300.0</td><td class="num">300.9</td><td class="num">+0.9</td></tr>
+            <tr><td>공정 온도 (K)</td><td class="num">310.0</td><td class="num">310.3</td><td class="num">+0.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>고장 난 가동은 토크가 높고 공구가 많이 닳아 있었다. 공구 마모를 구간으로 나눠 보면 그 차이가 더 뚜렷하다.</p>
+
+      <figure>
+        <div class="fig">
+          <p class="fig-title">공구 마모 200분을 넘으면 고장률이 약 7배로 뛴다</p>
+          <p class="fig-sub">공구 마모 구간별 고장률 (%) · 전체 10,000건 중 고장 339건</p>
+          <div class="vbars" id="wearChart"></div>
+          <div class="vlabels" id="wearLabels"></div>
+          <div class="axis-name">공구 마모 시간 (분)</div>
+        </div>
+        <figcaption>AI4I 2020 (UCI) 10,000건 · 공구 마모 시간 구간별 집계</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>구간 (min)</th><th class="num">가동 건수</th><th class="num">고장</th><th class="num">고장률</th></tr></thead>
+          <tbody id="wearTable"></tbody>
+        </table>
+      </div>
+      <p>200분 이하에서는 고장률이 2~3%로 비슷하지만, 200분을 넘으면 15.5%로 뛴다. 공구 교체 시점을 정하는 직접적인 근거가 된다.</p>
+
+      <h3>조합 조건 (Scatter Plot 위젯)</h3>
+      <p>변수 하나보다 두 변수를 조합했을 때 고장이 훨씬 뚜렷하게 갈렸다.</p>
+      <ul>
+        <li>토크 × 회전 속도로 계산한 <strong>전력이 3,500W 미만이거나 9,000W 초과</strong>인 95건은 모두 고장이었다.</li>
+        <li><strong>공정·공기 온도 차가 8.6K 미만이면서 회전 속도가 1,380rpm 미만</strong>인 115건도 모두 고장이었다.</li>
+      </ul>
+      <p>이 결과를 바탕으로 04장에서 조합 변수를 직접 만들어 모델에 넣었다.</p>
+    </section>
+
+    <!-- 04 -->
+    <section class="sec" id="s4">
+      <div class="sec-head"><span class="sec-no">04</span><span class="sec-en">MODELING</span></div>
+      <h2 class="sec-title">모델링</h2>
+      <p class="lead">원본 변수만 쓴 1차 모델은 고장의 절반 가까이를 놓쳤고, 파생 변수 3개를 더한 2차 모델에서 Random Forest의 F1이 0.637에서 0.871로 올랐다.</p>
+
+      <h3>Orange3 워크플로</h3>
+      <ol class="steps">
+        <li><strong>File</strong>: ai4i2020.csv를 불러오고 Machine failure를 target, UDI·Product ID·TWF~RNF를 skip으로 지정</li>
+        <li><strong>Formula</strong> (구 Feature Constructor, 2차 모델에서만): 03장에서 찾은 조합 조건을 변수로 추가
+          <div class="table-wrap" style="margin-top:10px">
+            <table>
+              <thead><tr><th>파생 변수</th><th>식</th><th>단위</th></tr></thead>
+              <tbody>
+                <tr><td>전력 Power</td><td>토크 × 회전 속도 × 2π / 60</td><td>W</td></tr>
+                <tr><td>온도 차 Temp_diff</td><td>공정 온도 − 공기 온도</td><td>K</td></tr>
+                <tr><td>과부하 지표 Strain</td><td>토크 × 공구 마모 시간</td><td>min·Nm</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </li>
+        <li><strong>Tree, Random Forest, Logistic Regression, kNN</strong>: 학습기 4개를 각각 연결</li>
+        <li><strong>Test and Score</strong>: 층화 10겹 교차검증(Stratified 10-fold cross validation), Target class = 1로 지정해 고장 클래스 기준으로 평가</li>
+        <li><strong>Confusion Matrix, Rank, Tree Viewer</strong>: 결과 해석 (05장, 06장)</li>
+      </ol>
+
+      <div class="callout">
+        <p><strong>학습기 설정.</strong> Tree 위젯의 기본값은 "Stop when majority reaches 95%"다. 이 데이터는 정상이 96.6%라 기본값 그대로면 나무가 한 번도 갈라지지 않고 모두 '정상'으로 예측한다(Recall 0). 그래서 이 값을 <strong>100%</strong>로 바꿨다. 나머지 학습기는 기본값을 썼다(Random Forest 나무 10그루, Logistic Regression C=1, kNN k=5).</p>
+      </div>
+
+      <figure>
+        <div class="fig">
+          <p class="fig-title">파생 변수를 넣자 네 모델 모두 F1이 올랐다</p>
+          <p class="fig-sub">모델별 F1 점수 (Target class = 1) · 층화 10겹 교차검증</p>
+          <div class="legend"><span><i style="background:var(--base)"></i>1차: 원본 변수 6개</span><span><i style="background:var(--accent)"></i>2차: 원본 + 파생 변수 3개</span></div>
+          <div class="hbars" id="f1Chart"></div>
+        </div>
+      </figure>
+
+      <h3>모델 성능 비교</h3>
+      <div class="tabs" role="tablist" aria-label="성능표 선택">
+        <button role="tab" id="tab2" aria-controls="panel2" aria-selected="true">2차: 원본 + 파생 3개</button>
+        <button role="tab" id="tab1" aria-controls="panel1" aria-selected="false">1차: 원본 6개</button>
+      </div>
+
+      <div role="tabpanel" id="panel2" aria-labelledby="tab2">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>모델</th><th class="num">CA (정확도)</th><th class="num">AUC</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">MCC</th></tr></thead>
+            <tbody>
+              <tr><td>Random Forest</td><td class="num best">0.992</td><td class="num best">0.958</td><td class="num best">0.958</td><td class="num">0.799</td><td class="num best">0.871</td><td class="num best">0.871</td></tr>
+              <tr><td>Tree</td><td class="num">0.990</td><td class="num">0.924</td><td class="num">0.859</td><td class="num best">0.844</td><td class="num">0.851</td><td class="num">0.846</td></tr>
+              <tr><td>kNN</td><td class="num">0.977</td><td class="num">0.787</td><td class="num">0.831</td><td class="num">0.407</td><td class="num">0.547</td><td class="num">0.572</td></tr>
+              <tr><td>Logistic Regression</td><td class="num">0.971</td><td class="num">0.922</td><td class="num">0.688</td><td class="num">0.260</td><td class="num">0.377</td><td class="num">0.411</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>나무 기반 모델(Tree, Random Forest)의 개선 폭이 가장 컸다. 고장이 '전력 범위를 벗어남', '온도 차가 작고 회전이 느림'처럼 두 변수의 조합으로 정해지기 때문에, 그 조합을 변수로 직접 주면 모델이 훨씬 쉽게 찾아낸다.</p>
+      </div>
+
+      <div role="tabpanel" id="panel1" aria-labelledby="tab1" hidden>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>모델</th><th class="num">CA (정확도)</th><th class="num">AUC</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">MCC</th></tr></thead>
+            <tbody>
+              <tr><td>Tree</td><td class="num">0.980</td><td class="num">0.853</td><td class="num">0.721</td><td class="num best">0.678</td><td class="num best">0.699</td><td class="num best">0.689</td></tr>
+              <tr><td>Random Forest</td><td class="num">0.980</td><td class="num best">0.940</td><td class="num best">0.848</td><td class="num">0.510</td><td class="num">0.637</td><td class="num">0.649</td></tr>
+              <tr><td>Logistic Regression</td><td class="num">0.970</td><td class="num">0.895</td><td class="num">0.710</td><td class="num">0.209</td><td class="num">0.323</td><td class="num">0.375</td></tr>
+              <tr><td>kNN</td><td class="num">0.969</td><td class="num">0.761</td><td class="num">0.628</td><td class="num">0.209</td><td class="num">0.314</td><td class="num">0.351</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>정확도(CA)는 네 모델 모두 0.97 이상이지만, 모두 '정상'으로만 찍어도 0.966이 나오므로 의미 있는 차이가 아니다. 고장을 잡아낸 비율(Recall)은 0.21~0.68로 크게 갈렸다.</p>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="sec" id="s5">
+      <div class="sec-head"><span class="sec-no">05</span><span class="sec-en">RESULTS</span></div>
+      <h2 class="sec-title">결과 해석</h2>
+      <p class="lead">2차 모델에서 Random Forest는 고장 339건 중 271건을 잡아내면서 오경보는 12건에 그쳤고, Tree는 고장을 286건까지 잡는 대신 오경보가 47건이었다.</p>
+
+      <h3>혼동행렬 (Confusion Matrix 위젯, 2차 모델)</h3>
+      <div class="cms" id="cmGrid"></div>
+
+      <p style="margin-top:20px">설비보전 관점에서 <strong>미탐지</strong> 1건은 계획에 없던 라인 정지로 이어지고, <strong>오경보</strong> 1건은 불필요한 점검 1회로 끝난다. 두 모델 중 무엇을 쓸지는 이 두 비용의 크기에 달려 있다.</p>
+      <ul>
+        <li><strong>Random Forest:</strong> 경보 283건 중 271건(95.8%)이 실제 고장이라 현장 신뢰도가 높다. 다만 고장 5건 중 1건은 놓친다.</li>
+        <li><strong>Tree:</strong> 고장을 84.4% 잡아 미탐지가 가장 적다. 또 판단 규칙을 그대로 읽을 수 있어 정비 기준으로 옮기기 쉽다.</li>
+        <li><strong>kNN, Logistic Regression:</strong> 고장의 절반 이상(201건, 251건)을 놓쳐 설비보전용으로는 부적합하다.</li>
+      </ul>
+
+      <h3>변수 중요도 (Rank 위젯에 Random Forest 연결)</h3>
+      <figure>
+        <div class="fig">
+          <p class="fig-title">파생 변수 Strain과 Power가 중요도 1, 2위를 차지한다</p>
+          <p class="fig-sub">Random Forest 변수 중요도 (2차 모델) · 파생 변수 3개 합계 53%</p>
+          <div class="legend"><span><i style="background:var(--accent)"></i>파생 변수 (Formula)</span><span><i style="background:var(--base)"></i>원본 변수</span></div>
+          <div class="hbars" id="rankChart"></div>
+        </div>
+        <figcaption>AI4I 2020 (UCI) · Orange3 Random Forest(나무 10그루) 2차 모델의 불순도 기반 중요도</figcaption>
+      </figure>
+      <p>원본 변수 중에서는 토크와 회전 속도의 영향이 컸다. 공기·공정 온도는 각각의 중요도가 0.06 이하로 낮았지만, 둘의 차이(온도 차)는 0.124로 5위였다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>변수</th><th class="num">Random Forest</th><th class="num">Info. gain</th></tr></thead>
+          <tbody id="rankTable"></tbody>
+        </table>
+      </div>
+      <p><strong>단일 변수 지표와의 비교:</strong> 같은 Rank 화면의 Info. gain(변수 하나만 따로 본 정보량)으로는 회전 속도(0.030)와 토크(0.027)가 1, 2위이고 온도 차는 7위(0.007)였다. 반면 Random Forest 중요도는 다른 변수와 함께 쓰였을 때의 기여도를 반영한다. 온도 차는 '회전 속도가 낮을 때'만 고장을 일으키므로, 혼자서는 약해 보여도 조합 안에서는 중요한 변수다.</p>
+    </section>
+
+    <!-- 06 -->
+    <section class="sec" id="s6">
+      <div class="sec-head"><span class="sec-no">06</span><span class="sec-en">CONCLUSION</span></div>
+      <h2 class="sec-title">결론과 정비 기준</h2>
+      <p class="lead">설비 운전 데이터만으로 고장 10건 중 8~9건을 미리 잡아낼 수 있었다. 시간 기준 보전을 예지보전으로 바꿀 근거는 충분하다.</p>
+
+      <h3>결론</h3>
+      <ul>
+        <li>클래스 불균형(고장 3.39%) 때문에 정확도는 모델 비교 기준으로 쓸 수 없었고, Recall과 F1로 평가해야 했다.</li>
+        <li>원본 변수를 그대로 넣기보다 전력, 온도 차, 과부하 지표처럼 <strong>공정 지식을 담은 파생 변수</strong>를 만드는 것이 모델 선택보다 성능에 더 큰 영향을 주었다(Random Forest F1 0.637 → 0.871).</li>
+        <li>운영 모델로는 오경보가 적은 <strong>Random Forest</strong>를 쓰고, 현장 정비 기준은 규칙을 그대로 읽을 수 있는 <strong>Tree</strong>에서 뽑는 방식을 제안한다.</li>
+      </ul>
+
+      <h3>정비 기준 제안 (Tree Viewer 규칙과 03장 분석 근거)</h3>
+      <p>나무의 첫 분기는 Strain(토크 × 공구 마모) 10,993.8이다. Strain이 이보다 크면서 제품 등급이 L이거나, Strain이 작아도 Power가 8,998W를 넘으면 리프가 모두 고장(1, 100%)이다. 아래 정비 기준은 이 분기들을 정리한 것이다.</p>
+
+      <div class="rules">
+        <div class="rule">
+          <div class="idx">R1</div>
+          <div class="cond"><small>점검 조건</small>토크 × 공구 마모 &gt; 약 11,000 min·Nm</div>
+          <div class="why"><small>근거</small>이 조건의 가동 125건 중 102건 고장 (81.6%)</div>
+          <div class="act now"><small>조치</small>즉시 공구 교체</div>
+        </div>
+        <div class="rule">
+          <div class="idx">R2</div>
+          <div class="cond"><small>점검 조건</small>공구 마모 시간 &gt; 200분</div>
+          <div class="why"><small>근거</small>고장률 15.5% (200분 이하 2~3%)</div>
+          <div class="act"><small>조치</small>공구 교체 예약</div>
+        </div>
+        <div class="rule">
+          <div class="idx">R3</div>
+          <div class="cond"><small>점검 조건</small>전력 &lt; 3,500W 또는 &gt; 9,000W</div>
+          <div class="why"><small>근거</small>해당 95건 모두 고장</div>
+          <div class="act"><small>조치</small>가공 조건(토크·회전 속도) 재설정</div>
+        </div>
+        <div class="rule">
+          <div class="idx">R4</div>
+          <div class="cond"><small>점검 조건</small>온도 차 &lt; 8.6K 이면서 회전 속도 &lt; 1,380rpm</div>
+          <div class="why"><small>근거</small>해당 115건 모두 고장</div>
+          <div class="act"><small>조치</small>냉각 상태 점검, 회전 속도 상향</div>
+        </div>
+      </div>
+
+      <h3>정비 기준 점검 도구</h3>
+      <p>현장 운전값을 넣으면 위 정비 기준 R1~R4 중 어디에 해당하는지 바로 확인할 수 있다.</p>
+      <div class="checker" id="checker">
+        <div class="checker-head">
+          <b>운전 조건 입력</b>
+          <p>정비 기준 R1~R4를 그대로 적용한 결과이며, 머신러닝 모델의 예측값은 아니다. 초기값은 데이터 평균.</p>
+        </div>
+        <div class="checker-body">
+          <div class="inputs">
+            <div class="field"><label for="inTorque">토크 <output for="inTorque"></output></label>
+              <input type="range" id="inTorque" data-key="torque" data-unit="Nm" min="3.8" max="76.6" step="0.1" value="40"></div>
+            <div class="field"><label for="inRpm">회전 속도 <output for="inRpm"></output></label>
+              <input type="range" id="inRpm" data-key="rpm" data-unit="rpm" min="1168" max="2886" step="1" value="1539"></div>
+            <div class="field"><label for="inWear">공구 마모 시간 <output for="inWear"></output></label>
+              <input type="range" id="inWear" data-key="wear" data-unit="min" min="0" max="253" step="1" value="108"></div>
+            <div class="field"><label for="inAir">공기 온도 <output for="inAir"></output></label>
+              <input type="range" id="inAir" data-key="air" data-unit="K" min="295.3" max="304.5" step="0.1" value="300"></div>
+            <div class="field"><label for="inProc">공정 온도 <output for="inProc"></output></label>
+              <input type="range" id="inProc" data-key="proc" data-unit="K" min="305.7" max="313.8" step="0.1" value="310"></div>
+          </div>
+          <div class="result" aria-live="polite">
+            <div class="status ok" id="status"><div class="s-k">판정</div><div class="s-v">정상 운전</div></div>
+            <div class="derived">
+              <div><span>전력</span><b id="dPower">-</b></div>
+              <div><span>온도 차</span><b id="dDiff">-</b></div>
+              <div><span>Strain</span><b id="dStrain">-</b></div>
+            </div>
+            <ul class="hits">
+              <li class="now"><i></i>R1 · Strain &gt; 11,000 → 즉시 공구 교체</li>
+              <li><i></i>R2 · 공구 마모 &gt; 200분 → 공구 교체 예약</li>
+              <li><i></i>R3 · 전력 &lt; 3,500W 또는 &gt; 9,000W → 가공 조건 재설정</li>
+              <li><i></i>R4 · 온도 차 &lt; 8.6K &amp; 회전 &lt; 1,380rpm → 냉각 점검</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <figure>
+        <img src="img/tree.png" alt="Orange3 Tree Viewer: 첫 분기 Strain 10,993.8" onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+        <div class="img-missing">Tree Viewer 캡처가 들어갈 자리 (img/tree.png)</div>
+        <figcaption>Orange3 Tree Viewer · 2차 모델의 Tree (Stop when majority reaches 100%)</figcaption>
+      </figure>
+
+      <h3>한계 및 향후 과제</h3>
+      <ul>
+        <li>합성 데이터라서 실제 현장 데이터보다 고장 조건이 뚜렷하게 나뉜다. 실제 설비에 적용할 때는 다시 학습하고 검증해야 한다.</li>
+        <li>각 가동 기록이 독립적인 한 시점이라, 고장 직전의 변화 추세(시계열)는 반영하지 못했다.</li>
+        <li>미탐지와 오경보의 비용을 금액으로 정해 두면, 두 모델 중 어느 쪽이 나은지 비용 기준으로 비교할 수 있다.</li>
+      </ul>
+    </section>
+
+    <section class="sec" id="refs">
+      <div class="sec-head"><span class="sec-no">—</span><span class="sec-en">REFERENCES</span></div>
+      <h2 class="sec-title">참고 자료</h2>
+      <ol class="refs">
+        <li><a href="https://archive.ics.uci.edu/dataset/601" target="_blank" rel="noopener">AI4I 2020 Predictive Maintenance Dataset</a>, UCI Machine Learning Repository, 2020. https://doi.org/10.24432/C5HS5C (CC BY 4.0)</li>
+        <li>S. Matzka, "Explainable Artificial Intelligence for Predictive Maintenance Applications," <em>2020 Third International Conference on Artificial Intelligence for Industries (AI4I)</em>, 2020.</li>
+        <li>Orange Data Mining 3.41, University of Ljubljana. <a href="https://orangedatamining.com" target="_blank" rel="noopener">https://orangedatamining.com</a></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<!-- ── 푸터 ── -->
+<footer class="site-footer">
+  <div class="container">
+    <div>
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#ffffff" fill-opacity=".1"/><path d="M9 23 16 8l7 15" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M12 18h8" stroke="#8fb4ff" stroke-width="3"/></svg>
+        <span class="brand-name">ALTORA<small>알토라정밀 · 생산기술팀</small></span>
+      </a>
+      <p>정밀가공 · CNC 밀링<br>Tech Report ALT-PE-TR-2026-014</p>
+    </div>
+    <div class="foot-meta">
+      <p>© 2026 ALTORA Precision · 작성 경명수<br>데이터: AI4I 2020 (UCI, CC BY 4.0) · 분석: Orange3</p>
+      <p class="foot-note">알토라정밀은 분석 시나리오를 위한 가상의 회사입니다.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/app.js"></script>
+</body>
+</html>
